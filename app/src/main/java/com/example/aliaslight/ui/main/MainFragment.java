@@ -40,7 +40,6 @@ public class MainFragment extends Fragment {
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         vm = new ViewModelProvider(this).get(AliasViewModel.class);
-        // TODO: Use the ViewModel
     }
 
     @Nullable
@@ -64,11 +63,17 @@ public class MainFragment extends Fragment {
     }
 
     private void initObservers() {
-        vm.getHints().observe(getViewLifecycleOwner(), hints -> {
-            Log.d("observer", "");
-            String text = String.join("\n", hints);
-            Log.d("observer|hints:", text);
-            bind.tvHints.setText(text);
+//        vm.getHints().observe(getViewLifecycleOwner(), hints -> {
+//            Log.d("observer", "");
+//            String text = String.join("\n", hints);
+//            Log.d("observer|hints:", text);
+//            bind.tvHints.setText(text);
+//        });
+
+        vm.getAlias().observe(getViewLifecycleOwner(), alias-> bind.tvHints.setText("")); // clear the hints
+
+        vm.getNextHint().observe(getViewLifecycleOwner(), hint->{
+            bind.tvHints.append(hint + "\n");
         });
 
         vm.getSuccess().observe(getViewLifecycleOwner(), success -> {
