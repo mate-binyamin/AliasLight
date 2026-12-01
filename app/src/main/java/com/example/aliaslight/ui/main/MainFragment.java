@@ -79,16 +79,21 @@ public class MainFragment extends Fragment {
                     Toast.makeText(getContext(), "No....", LENGTH_SHORT).show();
             }
         });
+
+        vm.getOnProcess().observe(getViewLifecycleOwner(), onProcess -> {
+            bind.btnNext.setEnabled(!onProcess);
+        });
     }
 
     private void initListeners() {
         bind.btnNext.setOnClickListener(v->{
-            String alias = bind.etAlias.getText().toString();
-            Log.d("ALIAS", alias);
-            if (alias.isBlank()) { // no answer yet
+            String guess = bind.etAlias.getText().toString();
+            Log.d("ALIAS", guess);
+            if (guess.isBlank()) { // no answer yet
                 vm.nextHint();
             } else {
-                vm.check(alias);
+                vm.check(guess);
+                bind.etAlias.setText("");
             }
         });
     }

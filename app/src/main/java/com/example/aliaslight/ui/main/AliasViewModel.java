@@ -19,6 +19,10 @@ public class AliasViewModel extends AndroidViewModel {
 //    AliasModel model;
     GeminiManager gm;
 
+    boolean process = false;
+
+    private MutableLiveData<Boolean> onProcess = new MutableLiveData<>();
+
     private MutableLiveData<String>
             alias = new MutableLiveData<>();
 
@@ -37,20 +41,28 @@ public class AliasViewModel extends AndroidViewModel {
         gm = GeminiManager.getInstance(app);
         gm.startChat();
         hints.setValue(new ArrayList<>());
+        onProcess.setValue(false);
 
-        nextAlias();
+        // start the game!
+        newAlias();
     }
 
     public void nextHint() {
-//        if (i >= hintsFull.size()) { // no more hints!
-//            moreHints();
-//            return;
-//        }
 
-        if (i < hintsFull.size()) { // note - if there are hints on the way - this will not execute
+        if (alias.getValue() == null || alias.getValue().isBlank()) {
+            // something went wrong, do it again
+            newAlias();
+            return;
+        }
+        Log.d("HINTS_FULL", Arrays.toString(hintsFull.toArray()));
+
+        if (!onProcess.getValue() && i < hintsFull.size()) { // note - if there are hints on the way - this will not execute
             String nextHint = hintsFull.get(i++);
+            Log.d("HINTS", "Before update: " + hints.getValue());
             hints.getValue().add(nextHint);
-            hints.setValue(new ArrayList<>(hints.getValue()));
+            Log.d("HINTS", "After update");
+            List<String> newList = new ArrayList<>(hints.getValue());
+            hints.postValue(newList);
 
 
             if (i == hintsFull.size()) { // finished all hints!
@@ -60,11 +72,13 @@ public class AliasViewModel extends AndroidViewModel {
     }
 
     private void moreHints() {
-        gm.sendChatMessage("עוד רמזים", new GeminiCallback() {
+        onProcess.setValue(true);
+        gm.sendChatMessage("תן לי עוד הסברים לאותה מילה, בלי לכתוב שוב את המילה.", new GeminiCallback() {
             @Override
             public void onSuccess(String result) {
-                String[] lines = result.split(NL_REGEX);
+                String[] lines = result.split(DELIMITER);
                 addHints(lines);
+                onProcess.postValue(false);
             }
 
             @Override
@@ -78,22 +92,27 @@ public class AliasViewModel extends AndroidViewModel {
         if (alias.equals(this.alias.getValue())) { // SUCCESS
 //            model.nextAlias(); TODO
             success.setValue(true);
-            nextAlias();
+            newAlias();
         } else {
             success.setValue(false);
         }
     }
 
-    private void nextAlias() {
+    private void newAlias() {
         success.setValue(null);
-
+        onProcess.setValue(true);
         gm.sendChatMessage("הבא בתור", new GeminiCallback() {
             @Override
             public void onSuccess(String result) {
                 Log.d("ALIAS AND HINTS", result);
-                String[] lines = result.split(NL_REGEX);
-                alias.setValue(lines[0]);
-                setNewHints(Arrays.copyOfRange(lines, 1, lines.length));
+                String[] lines = result.split(DELIMITER);
+                Log.d("LINES[0]", lines[0]);
+                alias.postValue(lines[0]);
+                String[] hintsArray = Arrays.copyOfRange(lines, 1, lines.length);
+                Log.d("NEW_HINTS_ARRAY", Arrays.toString(hintsArray));
+                setNewHints(hintsArray);
+                onProcess.postValue(false);
+                nextHint();
             }
 
             @Override
@@ -103,11 +122,12 @@ public class AliasViewModel extends AndroidViewModel {
         });
     }
 
-    private void setNewHints(String[] hints) {
+    private void setNewHints(String[] newHints) {
+        Log.d("LINES", Arrays.toString(newHints));
         hintsFull.clear();
-        addHints(hints);
         i = 0;
-        nextHint();
+        hints.postValue(new ArrayList<>()); // init the exported hints
+        addHints(newHints);
     }
 
     private void addHints(String[] hints) {
@@ -126,8 +146,13 @@ public class AliasViewModel extends AndroidViewModel {
         return success;
     }
 
+    public LiveData<Boolean> getOnProcess() {
+        return onProcess;
+    }
 
     private static final String NL_REGEX = "\n";
+
+    private static final String DELIMITER = "#";
 }
 
 

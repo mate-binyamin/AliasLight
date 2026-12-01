@@ -34,7 +34,7 @@ public class GeminiManager {
     private Chat chat;
 
     /**
-     *
+     * private constructor. instances are created via the <I>getInstance</I> method.
      * @param API_KEY the key to using ai services by google
      * @param systemPrompt a constant background for the AI to be accompanied by every prompt
      */
